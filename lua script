@@ -1,0 +1,152 @@
+local Players = game:GetService("Players")
+local lp = Players.LocalPlayer
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+-- Classmate X Settings
+_G.ClassmateX_Speed = 16
+_G.ClassmateX_Jump = 50
+_G.ClassmateX_Noclip = false
+_G.ClassmateX_InfJump = false
+_G.ClassmateX_ESP = false
+_G.ClassmateX_AutoDuel = false
+_G.ClassmateX_InstaTake = false
+
+-- [[ CLASSMATE X GUI ]] --
+local ScreenGui = Instance.new("ScreenGui", lp:WaitForChild("PlayerGui"))
+ScreenGui.Name = "ClassmateX_Official"
+ScreenGui.ResetOnSpawn = false
+
+local ToggleBtn = Instance.new("TextButton", ScreenGui)
+ToggleBtn.Size = UDim2.new(0, 50, 0, 50)
+ToggleBtn.Position = UDim2.new(0, 20, 0.5, 0)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(0, 19, 98)
+ToggleBtn.Text = "😎"
+ToggleBtn.TextSize = 30
+ToggleBtn.Draggable = true 
+Instance.new("UICorner", ToggleBtn)
+
+local Main = Instance.new("Frame", ScreenGui)
+Main.Size = UDim2.new(0, 220, 0, 420)
+Main.Position = UDim2.new(0.5, -110, 0.3, 0)
+Main.BackgroundColor3 = Color3.fromRGB(0, 19, 98)
+Main.Visible = false
+Main.Draggable = true 
+Instance.new("UICorner", Main)
+
+ToggleBtn.MouseButton1Click:Connect(function()
+    Main.Visible = not Main.Visible
+end)
+
+local Title = Instance.new("TextLabel", Main)
+Title.Size = UDim2.new(1, 0, 0, 45)
+Title.BackgroundTransparency = 1
+Title.Text = "Classmate X"
+Title.TextColor3 = Color3.fromRGB(255, 0, 0)
+Title.Font = Enum.Font.FredokaOne
+Title.TextScaled = true
+
+local function AddUI(class, text, yPos)
+    local obj = Instance.new(class, Main)
+    obj.Size = UDim2.new(0.9, 0, 0, 35)
+    obj.Position = UDim2.new(0.05, 0, 0, yPos)
+    obj.Text = text
+    obj.TextScaled = true
+    obj.BackgroundColor3 = class == "TextBox" and Color3.new(1,1,1) or Color3.fromRGB(200, 0, 0)
+    obj.TextColor3 = class == "TextBox" and Color3.new(0,0,0) or Color3.new(1,1,1)
+    Instance.new("UICorner", obj)
+    return obj
+end
+
+-- Classmate X Buttons
+local speedIn = AddUI("TextBox", "X Speed: 16", 55)
+local jumpIn = AddUI("TextBox", "X Jump: 50", 95)
+local noclipBtn = AddUI("TextButton", "X Noclip: OFF", 135)
+local infBtn = AddUI("TextButton", "X InfJump: OFF", 175)
+local espBtn = AddUI("TextButton", "X ESP: OFF", 215)
+local takeBtn = AddUI("TextButton", "X InstaTake: OFF", 255)
+local duelBtn = AddUI("TextButton", "X AutoDuel: OFF", 295)
+
+-- Logic
+speedIn.FocusLost:Connect(function() _G.ClassmateX_Speed = tonumber(speedIn.Text) or 16 end)
+jumpIn.FocusLost:Connect(function() _G.ClassmateX_Jump = tonumber(jumpIn.Text) or 50 end)
+
+noclipBtn.MouseButton1Click:Connect(function()
+    _G.ClassmateX_Noclip = not _G.ClassmateX_Noclip
+    noclipBtn.Text = "X Noclip: " .. (_G.ClassmateX_Noclip and "ON" or "OFF")
+end)
+
+infBtn.MouseButton1Click:Connect(function()
+    _G.ClassmateX_InfJump = not _G.ClassmateX_InfJump
+    infBtn.Text = "X InfJump: " .. (_G.ClassmateX_InfJump and "ON" or "OFF")
+end)
+
+espBtn.MouseButton1Click:Connect(function()
+    _G.ClassmateX_ESP = not _G.ClassmateX_ESP
+    espBtn.Text = "X ESP: " .. (_G.ClassmateX_ESP and "ON" or "OFF")
+end)
+
+takeBtn.MouseButton1Click:Connect(function()
+    _G.ClassmateX_InstaTake = not _G.ClassmateX_InstaTake
+    takeBtn.Text = "X InstaTake: " .. (_G.ClassmateX_InstaTake and "ON" or "OFF")
+end)
+
+duelBtn.MouseButton1Click:Connect(function()
+    _G.ClassmateX_AutoDuel = not _G.ClassmateX_AutoDuel
+    duelBtn.Text = "X AutoDuel: " .. (_G.ClassmateX_AutoDuel and "ON" or "OFF")
+end)
+
+-- Main Loop (The Heart of Classmate X)
+task.spawn(function()
+    while task.wait() do
+        pcall(function()
+            local char = lp.Character
+            if char and char:FindFirstChild("Humanoid") then
+                char.Humanoid.WalkSpeed = _G.ClassmateX_Speed
+                char.Humanoid.JumpPower = _G.ClassmateX_Jump
+                
+                if _G.ClassmateX_Noclip then
+                    for _, part in pairs(char:GetDescendants()) do
+                        if part:IsA("BasePart") then part.CanCollide = false end
+                    end
+                end
+            end
+            
+            -- Insta Take Logic (Removes Prompt Hold Duration)
+            if _G.ClassmateX_InstaTake then
+                for _, p in pairs(workspace:GetDescendants()) do
+                    if p:IsA("ProximityPrompt") then
+                        p.HoldDuration = 0
+                    end
+                end
+            end
+
+            -- Auto Duel Logic (Accepts and Plays)
+            if _G.ClassmateX_AutoDuel then
+                for _, prompt in pairs(workspace:GetDescendants()) do
+                    if prompt:IsA("ProximityPrompt") and (prompt.ObjectText:find("Duel") or prompt.ActionText:find("Duel")) then
+                        fireproximityprompt(prompt)
+                    end
+                end
+                -- Also auto-clicks Duel GUIs if they pop up
+                local gui = lp.PlayerGui:FindFirstChild("DuelGui") or lp.PlayerGui:FindFirstChild("Duel")
+                if gui then
+                    -- This tries to find a 'Click' or 'Fight' button in the game's GUI
+                    for _, b in pairs(gui:GetDescendants()) do
+                        if b:IsA("TextButton") and b.Visible then
+                            GuiService.SelectedObject = b -- For executors that support selection
+                            task.wait(0.1)
+                        end
+                    end
+                end
+            end
+        end)
+    end
+end)
+
+-- Inf Jump
+UIS.JumpRequest:Connect(function()
+    if _G.ClassmateX_InfJump and lp.Character and lp.Character:FindFirstChildOfClass("Humanoid") then
+        lp.Character.Humanoid:ChangeState("Jumping")
+    end
+end)
